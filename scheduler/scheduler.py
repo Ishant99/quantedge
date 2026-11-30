@@ -423,6 +423,10 @@ def run_fno_monitor():
 
 def _run_selling_signals():
     """Generate straddle/strangle sell ideas — only Tue/Wed/Thu of expiry week."""
+    import settings.manager as _S
+    if _S.get("OPTIONS_SELLING_DISABLED", False):
+        logger.info("Options selling: disabled via OPTIONS_SELLING_DISABLED — skipping")
+        return
     try:
         from analysis.options_selling import OptionsSellingGenerator
         from execution.brokers.fno_paper_broker import FNOPaperBroker
@@ -457,6 +461,10 @@ def _run_iron_condor_signals():
     Generate Iron Condor signals when India VIX is elevated (>= VIX_MIN).
     Only fires Mon–Wed (3+ days to expiry).
     """
+    import settings.manager as _S
+    if _S.get("IRON_CONDOR_DISABLED", False):
+        logger.info("Iron Condor: disabled via IRON_CONDOR_DISABLED — skipping")
+        return
     try:
         from analysis.iron_condor import IronCondorGenerator
         signals = IronCondorGenerator().run()
@@ -1178,7 +1186,20 @@ def _auto_recalibrate(drift_score: float) -> None:
     except Exception as ce:
         logger.warning(f"Auto-recalibrate: MIN_CONFIDENCE update failed: {ce}")
 
-    # --- 4. Telegram alert ---
+    # --- 4. Kill-switch F&O premium-selling (options_selling / iron_condor) ---
+    # These run outside RiskGate/MarketPermission and never consulted
+    # MIN_TA_SCORE/MIN_CONFIDENCE, so steps 2-3 above never reached them —
+    # a confirmed drift HALT could not actually stop the strategy causing
+    # the loss. Disable them directly instead.
+    try:
+        for key in ("OPTIONS_SELLING_DISABLED", "IRON_CONDOR_DISABLED"):
+            if not _S.get(key, False):
+                _S.set_value(key, True)
+                changes.append(f"{key}: false → true (drift HALT)")
+    except Exception as fe:
+        logger.warning(f"Auto-recalibrate: F&O kill-switch update failed: {fe}")
+
+    # --- 5. Telegram alert ---
     try:
         change_lines = "\n".join(f"  • {c}" for c in changes)
         msg = (
