@@ -61,6 +61,15 @@ DEFAULTS: dict = {
     "STRATEGY_QUALITY_MAX_PENALTY": 0.20,
     "STRATEGY_QUALITY_MAX_BOOST": 0.12,
 
+    # ---- F&O premium-selling kill switches ----
+    # Disabled by default (2026-12-01): 220-day review showed these two
+    # setups accounted for ~99% of F&O paper losses (-Rs 350k of -Rs 355k)
+    # at a 19% combined win rate, and neither was reachable by the
+    # drift-HALT auto-recalibration path (see _auto_recalibrate). Re-enable
+    # only after the strategy itself has been fixed and backtested.
+    "OPTIONS_SELLING_DISABLED": True,
+    "IRON_CONDOR_DISABLED": True,
+
     # ---- Risk ----
     "RISK_PER_TRADE_PCT":  0.02,
     "MAX_OPEN_POSITIONS":  5,
