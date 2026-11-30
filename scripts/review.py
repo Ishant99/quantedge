@@ -453,17 +453,18 @@ _p("\n⚙️   SCHEDULER HEALTH  (last known run)")
 _p(SEP2)
 
 status = _j(os.path.join(_LOGS, "scheduler_status.json"))
+jobs_status = status.get("jobs", {})
 KEY_JOBS = [
     "daily_scan", "morning_digest", "outcome_tracker",
-    "price_monitor", "fno_monitor", "eod_digest",
+    "price_monitor", "fno_monitor", "eod_close", "eod_digest",
     "crypto_scan", "us_scan", "weekly_optimizer",
     "earnings_refresh", "ohlcv_update",
 ]
 any_error = False
 for job in KEY_JOBS:
-    info = status.get(job, {})
+    info = jobs_status.get(job, {})
     st   = info.get("state", "never")
-    ts   = info.get("updated_at", "")[:16] if info.get("updated_at") else "—"
+    ts   = info.get("timestamp", "")[:16] if info.get("timestamp") else "—"
     det  = info.get("detail", "")
     icon = "✅" if st == "ok" else "⚠️" if st in ("error", "never") else "🔵"
     if st == "error":
